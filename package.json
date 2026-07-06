@@ -1,0 +1,18 @@
+{
+  "name": "supermarket-app",
+  "version": "1.0.0",
+  "description": "L15 SupermarketApp using Express, EJS, and MySQL.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.18.3",
+    "mysql2": "^3.9.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
