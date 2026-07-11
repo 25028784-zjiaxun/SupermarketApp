@@ -15,7 +15,7 @@
   <!-- Navigation Bar -->
   <nav class="navbar navbar-expand-sm navbar-dark bg-dark">
     <div class="container">
-      <a class="navbar-brand" href="/">🛒 Supermarket App</a>
+      <a class="navbar-brand" href="/">Supermarket App</a>
 
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleNavbar">
         <span class="navbar-toggler-icon"></span>
@@ -48,7 +48,7 @@
 
             <div class="card-body">
 
-              <form action="/editProduct/<%= product.productId %>" method="POST">
+              <form action="/editProduct/<%= product.productId %>" method="POST" enctype="multipart/form-data">
 
                 <div class="mb-3">
                   <label for="name" class="form-label">
@@ -82,10 +82,22 @@
                     Current Image
                   </label>
 
+                  <input type="text" class="form-control mb-3" name="currentImage" value="<%= product.image %>" readonly>
+
                   <div class="text-center">
-                    <img src="<%= product.image %>" alt="<%= product.productName %>" class="img-fluid rounded border"
-                      style="max-height: 200px;">
+                    <% if (product.imageUrl) { %>
+                      <img src="<%= product.imageUrl %>" alt="<%= product.productName %>" class="img-fluid rounded border"
+                        style="max-height: 200px;">
+                    <% } %>
                   </div>
+                </div>
+
+                <div class="mb-4">
+                  <label for="image" class="form-label">
+                    New Image
+                  </label>
+
+                  <input type="file" class="form-control" id="image" name="image" accept="image/*">
                 </div>
 
                 <div class="d-grid gap-2">

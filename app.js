@@ -1,11 +1,55 @@
 const express = require('express');
 const mysql = require('mysql2');
+const multer = require('multer');
+const path = require('path');
 
 const app = express();
 const port = 3000;
 
 app.set('view engine', 'ejs');
 app.use(express.urlencoded({ extended: false }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+const referenceImages = {
+  apples: 'apples.png',
+  bananas: 'bananas.png',
+  milk: 'milk.png',
+  bread: 'bread.png'
+};
+
+const getImageUrl = (image, productName) => {
+  const referenceImage = referenceImages[String(productName).toLowerCase()];
+
+  if (referenceImage) {
+    return `/images/${referenceImage}`;
+  }
+
+  if (!image) {
+    return '';
+  }
+
+  if (image.startsWith('http://') || image.startsWith('https://') || image.startsWith('/')) {
+    return image;
+  }
+
+  return `/images/${image}`;
+};
+
+const addImageUrls = (products) => products.map((product) => ({
+  ...product,
+  imageUrl: getImageUrl(product.image, product.productName)
+}));
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, 'public', 'images'));
+  },
+  filename: (req, file, cb) => {
+    cb(null, file.originalname);
+  }
+});
+
+const upload = multer({ storage: storage });
 
 const connection = mysql.createConnection({
   host: 'Localhost',
@@ -32,7 +76,7 @@ app.get('/', (req, res) => {
       return res.send('Error Retrieving products');
     }
 
-    res.render('index', { products: results });
+    res.render('index', { products: addImageUrls(results) });
   });
 });
 
@@ -46,7 +90,8 @@ app.get('/product/:id', (req, res) => {
       return res.send('Error retrieving product');
     }
 
-    res.render('product', { product: results[0] });
+    const product = results[0];
+    res.render('product', { product: product ? addImageUrls([product])[0] : undefined });
   });
 });
 
@@ -54,8 +99,9 @@ app.get('/addProduct', (req, res) => {
   res.render('addProduct');
 });
 
-app.post('/addProduct', (req, res) => {
-  const { name, quantity, price, image } = req.body;
+app.post('/addProduct', upload.single('image'), (req, res) => {
+  const { name, quantity, price } = req.body;
+  const image = req.file ? req.file.filename : null;
   const sql = 'INSERT INTO products (productName, quantity, price, image) VALUES (?, ?, ?, ?)';
 
   connection.query(sql, [name, quantity, price, image], (error) => {
@@ -78,16 +124,23 @@ app.get('/editProduct/:id', (req, res) => {
       return res.send('Error retrieving product');
     }
 
-    res.render('editProduct', { product: results[0] });
+    const product = results[0];
+    res.render('editProduct', { product: product ? addImageUrls([product])[0] : undefined });
   });
 });
 
-app.post('/editProduct/:id', (req, res) => {
+app.post('/editProduct/:id', upload.single('image'), (req, res) => {
   const productId = req.params.id;
-  const { name, quantity, price, image } = req.body;
-  const sql = 'UPDATE products SET productName = ?, quantity = ?, price = ?, image = COALESCE(?, image) WHERE productId = ?';
+  const { name, quantity, price } = req.body;
+  let image = req.body.currentImage;
 
-  connection.query(sql, [name, quantity, price, image || null, productId], (error) => {
+  if (req.file) {
+    image = req.file.filename;
+  }
+
+  const sql = 'UPDATE products SET productName = ?, quantity = ?, price = ?, image = ? WHERE productId = ?';
+
+  connection.query(sql, [name, quantity, price, image, productId], (error) => {
     if (error) {
       console.error('Error updating product:', error.message);
       return res.send('Error updating product');

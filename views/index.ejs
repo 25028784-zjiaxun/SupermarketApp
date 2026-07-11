@@ -54,7 +54,9 @@
               <a href="/product/<%= product.productId %>"><%= product.productName %></a>
             </td>
             <td>
-              <img src="<%= product.image %>" width="20%">
+              <% if (product.imageUrl) { %>
+                <img src="<%= product.imageUrl %>" width="20%">
+              <% } %>
             </td>
             <td><%= product.quantity %></td>
             <td>$<%= Number(product.price).toFixed(2) %></td>
